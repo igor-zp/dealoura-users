@@ -29,3 +29,7 @@ Use the Gradle wrapper (`./gradlew`), not a system-installed Gradle.
 Base package: `com.dealoura.users`. Follow this package root for any new classes (e.g. `com.dealoura.users.user`, `com.dealoura.users.config`, etc.) rather than introducing a different root package.
 
 There is no README.md, Cursor rules, or Copilot instructions file in this repository to cross-reference.
+
+## Git commit messages
+
+Do not add a `Co-Authored-By: Claude ...` (or similar AI-attribution) trailer to commits in this repository.
