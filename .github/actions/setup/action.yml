@@ -1,0 +1,14 @@
+name: Setup JDK & Gradle
+description: Set up Temurin JDK 25 and Gradle with caching
+
+runs:
+  using: composite
+  steps:
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: '25'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
