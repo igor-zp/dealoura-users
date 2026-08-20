@@ -1,11 +1,5 @@
 spring:
   application:
     name: users
-
-  datasource:
-    url: jdbc:postgresql://localhost:5432/dealoura_users
-    username: postgres
-    password: postgres
-  jpa:
-    hibernate:
-      ddl-auto: validate
+  profiles:
+    active: local
