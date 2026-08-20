@@ -62,3 +62,38 @@ jobs:
   #         SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/users
   #         SPRING_DATASOURCE_USERNAME: users
   #         SPRING_DATASOURCE_PASSWORD: users
+
+  # deploy:
+  #   needs: [build, unit-test]
+  #   if: github.ref == 'refs/heads/main'
+  #   runs-on: ubuntu-latest
+  #   permissions:
+  #     id-token: write
+  #     contents: read
+  #   steps:
+  #     - name: Checkout
+  #       uses: actions/checkout@v7
+  #
+  #     - name: Setup JDK & Gradle
+  #       uses: ./.github/actions/setup
+  #
+  #     - name: Configure AWS credentials (OIDC)
+  #       uses: aws-actions/configure-aws-credentials@v4
+  #       with:
+  #         role-to-assume: arn:aws:iam::<ACCOUNT_ID>:role/github-actions-deploy
+  #         aws-region: eu-central-1
+  #
+  #     - name: Login to ECR
+  #       uses: aws-actions/amazon-ecr-login@v2
+  #
+  #     - name: Build & push image
+  #       run: |
+  #         ./gradlew bootBuildImage --imageName=<ECR_URI>/users:${{ github.sha }}
+  #         docker push <ECR_URI>/users:${{ github.sha }}
+  #
+  #     - name: Deploy to ECS
+  #       uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+  #       with:
+  #         cluster: <cluster-name>
+  #         service: <service-name>
+  #         task-definition: <path-to-task-def.json>
