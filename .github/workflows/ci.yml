@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
 
@@ -65,7 +66,7 @@ jobs:
 
   # deploy:
   #   needs: [build, unit-test]
-  #   if: github.ref == 'refs/heads/main'
+  #   if: startsWith(github.ref, 'refs/tags/v')
   #   runs-on: ubuntu-latest
   #   permissions:
   #     id-token: write
@@ -76,6 +77,9 @@ jobs:
   #
   #     - name: Setup JDK & Gradle
   #       uses: ./.github/actions/setup
+  #
+  #     - name: Build jar
+  #       run: ./gradlew assemble
   #
   #     - name: Configure AWS credentials (OIDC)
   #       uses: aws-actions/configure-aws-credentials@v4
@@ -88,8 +92,8 @@ jobs:
   #
   #     - name: Build & push image
   #       run: |
-  #         ./gradlew bootBuildImage --imageName=<ECR_URI>/users:${{ github.sha }}
-  #         docker push <ECR_URI>/users:${{ github.sha }}
+  #         docker build -t <ECR_URI>/users:${{ github.ref_name }} .
+  #         docker push <ECR_URI>/users:${{ github.ref_name }}
   #
   #     - name: Deploy to ECS
   #       uses: aws-actions/amazon-ecs-deploy-task-definition@v2
