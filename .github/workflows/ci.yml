@@ -36,7 +36,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::861648135122:role/GitHubActionsECRDealouraRole
-          aws-region: us-east-1
+          aws-region: eu-north-1
 
       - name: Login to ECR
         if: github.event_name == 'push'
