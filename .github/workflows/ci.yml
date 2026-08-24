@@ -7,6 +7,14 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  ECR_REGISTRY: 861648135122.dkr.ecr.us-east-1.amazonaws.com
+  ECR_REPOSITORY: dealoura-users
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,84 +28,32 @@ jobs:
       - name: Build
         run: ./gradlew assemble
 
-  unit-test:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup JDK & Gradle
-        uses: ./.github/actions/setup
-
       - name: Unit tests
         run: ./gradlew test
 
-  # integration-test:
-  #   needs: build
-  #   runs-on: ubuntu-latest
-  #   services:
-  #     postgres:
-  #       image: postgres:16
-  #       env:
-  #         POSTGRES_DB: users
-  #         POSTGRES_USER: users
-  #         POSTGRES_PASSWORD: users
-  #       ports: ['5432:5432']
-  #       options: >-
-  #         --health-cmd pg_isready
-  #         --health-interval 10s
-  #         --health-timeout 5s
-  #         --health-retries 5
-  #
-  #   steps:
-  #     - name: Checkout
-  #       uses: actions/checkout@v7
-  #
-  #     - name: Setup JDK & Gradle
-  #       uses: ./.github/actions/setup
-  #
-  #     - name: Integration tests
-  #       run: ./gradlew integrationTest
-  #       env:
-  #         SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/users
-  #         SPRING_DATASOURCE_USERNAME: users
-  #         SPRING_DATASOURCE_PASSWORD: users
+      - name: Configure AWS credentials
+        if: github.event_name == 'push'
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::861648135122:role/GitHubActionsECRDealouraRole
+          aws-region: us-east-1
 
-  # deploy:
-  #   needs: [build, unit-test]
-  #   if: startsWith(github.ref, 'refs/tags/v')
-  #   runs-on: ubuntu-latest
-  #   permissions:
-  #     id-token: write
-  #     contents: read
-  #   steps:
-  #     - name: Checkout
-  #       uses: actions/checkout@v7
-  #
-  #     - name: Setup JDK & Gradle
-  #       uses: ./.github/actions/setup
-  #
-  #     - name: Build jar
-  #       run: ./gradlew assemble
-  #
-  #     - name: Configure AWS credentials (OIDC)
-  #       uses: aws-actions/configure-aws-credentials@v4
-  #       with:
-  #         role-to-assume: arn:aws:iam::<ACCOUNT_ID>:role/github-actions-deploy
-  #         aws-region: eu-central-1
-  #
-  #     - name: Login to ECR
-  #       uses: aws-actions/amazon-ecr-login@v2
-  #
-  #     - name: Build & push image
-  #       run: |
-  #         docker build -t <ECR_URI>/users:${{ github.ref_name }} .
-  #         docker push <ECR_URI>/users:${{ github.ref_name }}
-  #
-  #     - name: Deploy to ECS
-  #       uses: aws-actions/amazon-ecs-deploy-task-definition@v2
-  #       with:
-  #         cluster: <cluster-name>
-  #         service: <service-name>
-  #         task-definition: <path-to-task-def.json>
+      - name: Login to ECR
+        if: github.event_name == 'push'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build Docker image
+        if: github.event_name == 'push'
+        run: docker build -t $ECR_REPOSITORY:${{ github.sha }} .
+
+      - name: Tag Docker image
+        if: github.event_name == 'push'
+        run: |
+          docker tag $ECR_REPOSITORY:${{ github.sha }} $ECR_REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
+          docker tag $ECR_REPOSITORY:${{ github.sha }} $ECR_REGISTRY/$ECR_REPOSITORY:latest
+
+      - name: Push Docker image
+        if: github.event_name == 'push'
+        run: |
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
